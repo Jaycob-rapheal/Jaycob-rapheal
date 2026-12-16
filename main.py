@@ -59,6 +59,14 @@ async def add_wallet(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
+    if len(address) > 300:
+        await update.message.reply_text("Wallet address is too long (maximum 300 characters).")
+        return
+
+    if len(label) > 100:
+        await update.message.reply_text("Wallet label is too long (maximum 100 characters).")
+        return
+
     conn = sqlite3.connect("wallets.db")
     conn.execute(
         "INSERT INTO wallets (chat_id, network, address, label) VALUES (?, ?, ?, ?)",
@@ -92,10 +100,18 @@ async def show_wallets(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for wallet in rows:
         wallet_text = (
             f"ID: {wallet[0]}\n"
-            f"Network: {wallet[1].upper()}\n"
+            f"Network: {str(wallet[1]).upper()}\n"
             f"Address: {wallet[2]}\n"
             f"Name: {wallet[3]}\n\n"
         )
+
+        if len(wallet_text) > 4000:
+            if message != "👛 YOUR TRACKED WALLETS\n\n":
+                await update.message.reply_text(message)
+            for start in range(0, len(wallet_text), 4000):
+                await update.message.reply_text(wallet_text[start:start + 4000])
+            message = "👛 YOUR TRACKED WALLETS (CONTINUED)\n\n"
+            continue
 
         if len(message) + len(wallet_text) > 4000:
             await update.message.reply_text(message)
@@ -103,7 +119,8 @@ async def show_wallets(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         message += wallet_text
 
-    await update.message.reply_text(message)
+    if message != "👛 YOUR TRACKED WALLETS\n\n" and message != "👛 YOUR TRACKED WALLETS (CONTINUED)\n\n":
+        await update.message.reply_text(message)
 
 
 async def remove_wallet(update: Update, context: ContextTypes.DEFAULT_TYPE):
