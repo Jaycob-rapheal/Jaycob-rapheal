@@ -90,12 +90,18 @@ async def show_wallets(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = "👛 YOUR TRACKED WALLETS\n\n"
 
     for wallet in rows:
-        message += (
+        wallet_text = (
             f"ID: {wallet[0]}\n"
             f"Network: {wallet[1].upper()}\n"
             f"Address: {wallet[2]}\n"
             f"Name: {wallet[3]}\n\n"
         )
+
+        if len(message) + len(wallet_text) > 4000:
+            await update.message.reply_text(message)
+            message = "👛 YOUR TRACKED WALLETS (CONTINUED)\n\n"
+
+        message += wallet_text
 
     await update.message.reply_text(message)
 
